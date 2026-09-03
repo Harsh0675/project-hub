@@ -1,16 +1,18 @@
 {
-  "name": "my-api",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "name": "project-hub",
+  "version": "2.0.0",
+  "description": "Full-stack project management dashboard with Express and PostgreSQL",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js",
+    "check": "node --check server.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": ["express", "postgresql", "rest-api", "dashboard"],
+  "author": "Harsh",
+  "license": "MIT",
   "type": "commonjs",
   "dependencies": {
-    "express": "^5.2.1"
+    "express": "^5.2.1",
+    "pg": "^8.16.3"
   }
 }
