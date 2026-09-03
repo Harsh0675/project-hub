@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Project Hub - Personal project management dashboard">
+  <title>Project Hub</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="container">
+
+  <header>
+    <div>
+      <h1>Project Hub</h1>
+      <div class="subtitle">
+        Your personal project management dashboard
+      </div>
+    </div>
+
+    <button class="theme" onclick="toggleTheme()">
+      🌙 Toggle theme
+    </button>
+  </header>
+
+  <section class="stats">
+    <div class="stat">
+      Total Projects
+      <strong id="total">0</strong>
+    </div>
+
+    <div class="stat">
+      Web Projects
+      <strong id="web">0</strong>
+    </div>
+
+    <div class="stat">
+      AI Projects
+      <strong id="ai">0</strong>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <input
+      id="search"
+      type="search"
+      placeholder="🔍 Search projects..."
+    >
+
+    <button class="add" onclick="addProject()">
+      + Add Project
+    </button>
+  </div>
+
+  <div class="status" id="status">
+    Checking API...
+  </div>
+
+  <main id="projects">
+    Loading...
+  </main>
+
+</div>
+
+<script>
+
+let projects = [];
+
+async function api(url, options = {}) {
+  const response = await fetch(url, options);
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({
+      error: "Request failed"
+    }));
+
+    throw new Error(error.error);
+  }
+
+  return response.json();
+}
+
+async function loadProjects() {
+  try {
+    projects = await api("/api/projects");
+
+    updateStats();
+    displayProjects();
+
+  } catch (error) {
+    document.getElementById("projects").innerHTML =
+      `<div class="empty">${error.message}</div>`;
+  }
+}
+
+async function checkHealth() {
+  try {
+    const data = await api("/api/health");
+
+    document.getElementById("status").textContent =
+      "🟢 API Online";
+  } catch {
+    document.getElementById("status").textContent =
+      "🔴 API Offline";
+  }
+}
+
+function updateStats() {
+  document.getElementById("total").textContent =
+    projects.length;
+
+  document.getElementById("web").textContent =
+    projects.filter(p =>
+      p.type.toLowerCase().includes("web")
+    ).length;
+
+  document.getElementById("ai").textContent =
+    projects.filter(p =>
+      p.type.toLowerCase().includes("ai")
+    ).length;
+}
+
+function displayProjects() {
+
+  const search =
+    document.getElementById("search").value.toLowerCase();
+
+  const filtered = projects.filter(project =>
+    project.name.toLowerCase().includes(search) ||
+    project.type.toLowerCase().includes(search)
+  );
+
+  if (!filtered.length) {
+    document.getElementById("projects").innerHTML =
+      `<div class="empty">No projects found.</div>`;
+    return;
+  }
+
+  document.getElementById("projects").innerHTML =
+    filtered.map(project => `
+      <article class="project">
+
+        <h3>${escapeHtml(project.name)}</h3>
+
+        <p>${escapeHtml(project.type)}</p>
+
+        <div class="actions">
+
+          <button
+            class="edit"
+            onclick="editProject(${project.id})">
+            ✏️ Edit
+          </button>
+
+          <button
+            class="delete"
+            onclick="deleteProject(${project.id})">
+            🗑️ Delete
+          </button>
+
+        </div>
+
+      </article>
+    `).join("");
+}
+
+function escapeHtml(value) {
+  const div = document.createElement("div");
+  div.textContent = value;
+  return div.innerHTML;
+}
+
+async function addProject() {
+
+  const name = prompt("Project name:");
+
+  if (!name || !name.trim()) return;
+
+  const type = prompt("Project type:");
+
+  if (!type || !type.trim()) return;
+
+  try {
+
+    await api("/api/projects", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        name: name.trim(),
+        type: type.trim()
+      })
+    });
+
+    await loadProjects();
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function editProject(id) {
+
+  const project =
+    projects.find(p => p.id === id);
+
+  if (!project) return;
+
+  const name =
+    prompt("Project name:", project.name);
+
+  if (name === null || !name.trim()) return;
+
+  const type =
+    prompt("Project type:", project.type);
+
+  if (type === null || !type.trim()) return;
+
+  try {
+
+    await api(`/api/projects/${id}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        name: name.trim(),
+        type: type.trim()
+      })
+    });
+
+    await loadProjects();
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function deleteProject(id) {
+
+  const project =
+    projects.find(p => p.id === id);
+
+  if (!project) return;
+
+  if (!confirm(`Delete "${project.name}"?`)) return;
+
+  try {
+
+    await api(`/api/projects/${id}`, {
+      method: "DELETE"
+    });
+
+    await loadProjects();
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+function toggleTheme() {
+
+  document.body.classList.toggle("dark");
+
+  localStorage.setItem(
+    "theme",
+    document.body.classList.contains("dark")
+      ? "dark"
+      : "light"
+  );
+}
+
+if (localStorage.getItem("theme") === "dark") {
+  document.body.classList.add("dark");
+}
+
+document
+  .getElementById("search")
+  .addEventListener("input", displayProjects);
+
+loadProjects();
+checkHealth();
+
+</script>
+
+</body>
+</html>

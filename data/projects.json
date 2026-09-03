@@ -1,0 +1,17 @@
+[
+  {
+    "id": 1,
+    "name": "Nova Search",
+    "type": "Search Engine"
+  },
+  {
+    "id": 2,
+    "name": "Hospital Management System",
+    "type": "Web Application"
+  },
+  {
+    "id": 3,
+    "name": "AI Chat Studio Pro",
+    "type": "AI Platform"
+  }
+]
